@@ -22,14 +22,15 @@ Open [http://localhost:3000](http://localhost:3000). Wallet approval stays in an
 | `RESEND_FROM_EMAIL` | From address. `onboarding@resend.dev` can only deliver to the email on the Resend account until a domain is verified. |
 | `SOLANA_RPC_DEVNET` / `NEXT_PUBLIC_SOLANA_RPC_DEVNET` | Devnet RPC. Defaults to `https://api.devnet.solana.com`. |
 | `SOLANA_RPC_MAINNET` | Used only to read a public wallet for valuation. |
-| `VAULT_DATA_DIR` | JSON store. Defaults to `/tmp/next-of-kin`, which works locally and on Vercel’s writable temp disk. |
+| `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `VAULT_DB_TOKEN` | Durable vault store used in production. When all three are set, vaults are read and written through two `SECURITY DEFINER` Postgres functions (`nok_load`, `nok_save`) that require the server-only `VAULT_DB_TOKEN`; the table itself has RLS on with no policies. |
+| `VAULT_DATA_DIR` | Local fallback JSON store when Supabase is not configured. Defaults to `/tmp/next-of-kin` (fine for `npm run dev`, not durable on serverless). |
 | `NEXT_PUBLIC_APP_URL` | Origin baked into claim links. |
 
 Never commit `.env.local`. `.env.example` lists every variable with empty secrets.
 
 ### Judge path (about two minutes)
 
-1. Connect a Devnet wallet. On **Profile**, request 1 Devnet SOL if the balance is empty (public faucets rate-limit; [faucet.solana.com](https://faucet.solana.com) is the fallback).
+1. Connect a Devnet wallet. On **Profile**, get free Devnet SOL if the balance is empty. The public RPC airdrop is closed on Devnet, so the **Get Devnet SOL** button opens [faucet.solana.com](https://faucet.solana.com); any Devnet web faucet works.
 2. Launch **2-minute demo mode**. It names the connected wallet as the heir when nobody is saved yet, so one wallet can play owner and heir.
 3. On **Vault**, pick assets (or inspect any mainnet address) and **Lock into vault** with a small SOL deposit. The signature is a real transfer.
 4. On **Heartbeat**, watch Active → Grace window (final 30 seconds) → Claimable. **Check in & reset clock** is a Memo transaction. Open the email previews; they send through Resend when a key is set.
@@ -92,7 +93,7 @@ components/          Shell, motion, and the six product screens
 lib/coingecko.ts     Server CoinGecko client (key stays here)
 lib/quote.ts         Prices, NFT floors, liquidity badges
 lib/vault-service.ts Clock, deposits, check-ins, claims, email dispatch
-lib/store.ts         JSON file under VAULT_DATA_DIR
+lib/store.ts         Supabase (production) or JSON file under VAULT_DATA_DIR
 lib/solana-server.ts Verify transactions and sign escrow transfers
 lib/email.ts         HTML letters + optional Resend delivery
 ```
@@ -106,7 +107,7 @@ Pages:
 5. `/claim` and `/claim/[vaultId]` Heir letter, liquidity guidance, claim, USDC estimate
 6. `/profile` Wallet, alerts, CoinGecko health, demo launcher
 
-Vault configs, beneficiaries, check-in timestamps, and email HTML are stored as JSON. That file is the source of truth for the prototype and works without Postgres. Point `VAULT_DATA_DIR` at a persistent disk if the deployment should outlive a single serverless instance.
+Vault configs, beneficiaries, check-in timestamps, and email HTML are stored as one JSON document. In production it lives in Supabase Postgres (see the env table) so state survives across Vercel serverless instances; locally it falls back to a JSON file under `VAULT_DATA_DIR`.
 
 ## Scripts
 
