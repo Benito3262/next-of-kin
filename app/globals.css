@@ -1,0 +1,136 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #0b0e0d;
+  color: #f4f0e6;
+  font-family: var(--font-outfit), system-ui, sans-serif;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(900px 520px at 0% -10%, rgba(31, 157, 106, 0.2), transparent 55%),
+    radial-gradient(680px 420px at 100% 0%, rgba(226, 162, 58, 0.1), transparent 46%),
+    radial-gradient(520px 380px at 80% 110%, rgba(61, 206, 160, 0.06), transparent 50%);
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.18;
+  background-image: radial-gradient(rgba(244, 240, 230, 0.22) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+  mix-blend-mode: overlay;
+}
+
+::selection {
+  background: #1f9d6a;
+  color: #f4f0e6;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid #3dcea0;
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.paper {
+  color: #1a1714;
+}
+
+.wallet-adapter-modal-overlay {
+  background: rgba(8, 10, 9, 0.72) !important;
+  backdrop-filter: blur(8px);
+}
+
+.wallet-adapter-modal-wrapper {
+  background: #171e1b !important;
+  border: 1px solid #2c3833 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45) !important;
+  font-family: var(--font-outfit), system-ui, sans-serif !important;
+}
+
+.wallet-adapter-modal-title {
+  color: #f4f0e6 !important;
+  font-family: var(--font-fraunces), Georgia, serif !important;
+  font-weight: 460 !important;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button,
+.wallet-adapter-modal-list-more {
+  background: #212a26 !important;
+  color: #f4f0e6 !important;
+  border-radius: 14px !important;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button:hover,
+.wallet-adapter-modal-list-more:hover {
+  background: #1f9d6a !important;
+}
+
+.wallet-adapter-modal-button-close {
+  background: #212a26 !important;
+}
+
+.wallet-adapter-modal-button-close svg {
+  fill: #f4f0e6 !important;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.7);
+    opacity: 0.35;
+  }
+}
+
+.pulse-dot {
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot {
+    animation: none;
+  }
+}
