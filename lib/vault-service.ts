@@ -14,6 +14,7 @@ import {
   toPublic,
 } from './store'
 import {
+  devnetConnection,
   latestOwnerActivity,
   transferFromVault,
   vaultBalance,
@@ -33,6 +34,14 @@ import {
 } from './types'
 
 const activityGate = new Map<string, number>()
+
+async function rentReserve(): Promise<number> {
+  try {
+    return await devnetConnection().getMinimumBalanceForRentExemption(0)
+  } catch {
+    return 890_880
+  }
+}
 
 function assertWeeks(weeks: number) {
   if (!(INACTIVITY_WEEKS as readonly number[]).includes(weeks)) {
@@ -394,8 +403,15 @@ export async function claimShare(
   }
   const unclaimed = vault.beneficiaries.filter((item) => !vault.claims.some((claim) => claim.wallet === item.wallet))
   const shareSum = unclaimed.reduce((sum, item) => sum + item.sharePercent, 0)
-  const spendable = Math.max(0, balance - 10_000)
-  const lamports = Math.floor(spendable * (heir.sharePercent / Math.max(shareSum, 0.0001)))
+  // The escrow pays its own 5,000 lamport fee. A Solana account must either stay rent-exempt or be
+  // emptied to zero, so the last heir sweeps the remainder and earlier heirs leave the rent reserve behind.
+  const fee = 5_000
+  const isLast = unclaimed.length === 1
+  const reserve = isLast ? 0 : await rentReserve()
+  const spendable = Math.max(0, balance - fee - reserve)
+  const lamports = isLast
+    ? spendable
+    : Math.floor(spendable * (heir.sharePercent / Math.max(shareSum, 0.0001)))
   if (lamports < 5_000) {
     throw new Error('The Devnet escrow does not hold enough SOL for this share. The owner needs to lock SOL first.')
   }
