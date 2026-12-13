@@ -33,8 +33,16 @@ export async function sendAndConfirm(
   return signature
 }
 
+export const DEVNET_FAUCET_URL = 'https://faucet.solana.com'
+
 export async function requestDevnetAirdrop(connection: Connection, owner: PublicKey): Promise<string> {
-  const signature = await connection.requestAirdrop(owner, 1_000_000_000)
-  await connection.confirmTransaction(signature, 'confirmed')
-  return signature
+  try {
+    const signature = await connection.requestAirdrop(owner, 1_000_000_000)
+    await connection.confirmTransaction(signature, 'confirmed')
+    return signature
+  } catch {
+    // The public Devnet RPC faucet now answers 410 Gone. Send people to a web faucet instead.
+    if (typeof window !== 'undefined') window.open(DEVNET_FAUCET_URL, '_blank', 'noopener,noreferrer')
+    throw new Error('The public Devnet RPC faucet is closed, so we opened faucet.solana.com in a new tab. Paste your wallet address there to get free Devnet SOL.')
+  }
 }

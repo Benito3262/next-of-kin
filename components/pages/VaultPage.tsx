@@ -99,7 +99,7 @@ export function VaultPage() {
       setBanner(`Devnet airdrop submitted. ${signature.slice(0, 8)}…`)
       await inspect(publicKey.toBase58(), 'devnet')
     } catch (error) {
-      setNote(error instanceof Error ? `${error.message} Faucets rate-limit. Try https://faucet.solana.com` : 'Airdrop failed.')
+      setNote(error instanceof Error ? error.message : 'Airdrop failed.')
     } finally {
       setWorking(false)
     }
@@ -176,7 +176,7 @@ export function VaultPage() {
         action={
           <div className="flex flex-wrap gap-2">
             <PressButton tone="ghost" onClick={airdrop} disabled={working}>
-              Airdrop 1 SOL
+              Get Devnet SOL
             </PressButton>
             <PressButton
               onClick={() => {

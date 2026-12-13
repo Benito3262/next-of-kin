@@ -21,7 +21,36 @@ function withLock<T>(task: () => Promise<T>): Promise<T> {
   return run
 }
 
+const remote = () => {
+  const url = process.env.SUPABASE_URL
+  const key = process.env.SUPABASE_ANON_KEY
+  const token = process.env.VAULT_DB_TOKEN
+  return url && key && token ? { url, key, token } : null
+}
+
+async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
+  const config = remote()!
+  const response = await fetch(`${config.url}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: {
+      apikey: config.key,
+      Authorization: `Bearer ${config.key}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ p_token: config.token, ...body }),
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new Error(`Vault storage error (${response.status}).`)
+  const text = await response.text()
+  return (text ? JSON.parse(text) : null) as T
+}
+
 async function readDb(): Promise<Database> {
+  if (remote()) {
+    const parsed = await rpc<Database | null>('nok_load', {})
+    if (!parsed || !Array.isArray(parsed.vaults)) return { vaults: [] }
+    return parsed
+  }
   try {
     const raw = await readFile(filePath(), 'utf8')
     const parsed = JSON.parse(raw) as Database
@@ -33,6 +62,10 @@ async function readDb(): Promise<Database> {
 }
 
 async function writeDb(db: Database): Promise<void> {
+  if (remote()) {
+    await rpc('nok_save', { p_data: db })
+    return
+  }
   await mkdir(directory(), { recursive: true })
   const temporary = `${filePath()}.${randomBytes(4).toString('hex')}.tmp`
   await writeFile(temporary, JSON.stringify(db), 'utf8')

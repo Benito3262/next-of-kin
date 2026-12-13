@@ -147,8 +147,16 @@ export async function transferFromVault(secret: number[], destination: string, l
   transaction.feePayer = keypair.publicKey
   transaction.sign(keypair)
   const signature = await connection.sendRawTransaction(transaction.serialize(), { skipPreflight: false })
-  await connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, 'confirmed')
-  return signature
+  // Poll over HTTP: WebSocket confirmations can hang inside serverless functions.
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const { value } = await connection.getSignatureStatuses([signature])
+    const status = value[0]
+    if (status?.err) throw new Error('The Devnet payout transaction failed.')
+    if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') return signature
+    if ((await connection.getBlockHeight('confirmed')) > lastValidBlockHeight) break
+    await new Promise((resolve) => setTimeout(resolve, 750))
+  }
+  throw new Error('The Devnet payout was not confirmed in time. Check Solscan and try again.')
 }
 
 export interface ParsedHolding {
